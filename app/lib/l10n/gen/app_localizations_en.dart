@@ -11396,8 +11396,43 @@ class L10nEn extends L10n {
       'Enabling this shares this device’s Huawei push identifier with the current host. A host configured for push can send task alerts and new DS Bot messages even after the app exits.';
 
   @override
-  String get harmonyPushFailed =>
-      'Check the host connection, its push configuration and system notification permission, then try again.';
+  String get harmonyPushFailed => 'Couldn’t update offline push settings. Try again.';
+
+  @override
+  String get harmonyPushReconnect => 'The selected host is disconnected or has changed. Reconnect to it and try again.';
+
+  @override
+  String get harmonyPushTransport =>
+      'This connection does not support offline push. Connect using SSH or the host’s dedicated HTTPS connection.';
+
+  @override
+  String get harmonyPushAuth => 'This connection needs authentication. Sign in to the host again.';
+
+  @override
+  String get harmonyPushDisabled => 'Turn on notifications in the app first.';
+
+  @override
+  String get harmonyPushPermissionUnknown =>
+      'Couldn’t read the system notification status. Check your system notification settings and try again.';
+
+  @override
+  String get harmonyPushPermission =>
+      'System notifications are off. Allow DSH Go to send notifications in system settings, then try again.';
+
+  @override
+  String get harmonyPushKit =>
+      'This device couldn’t load Huawei Push Kit. Check the compatibility of your system and app versions.';
+
+  @override
+  String get harmonyPushToken =>
+      'This device couldn’t get a Huawei push token. Check the network and the app’s Push Kit configuration, then try again.';
+
+  @override
+  String get harmonyPushHostUnavailable =>
+      'Push is unavailable on this host. Check that its Huawei push plugin is enabled and configured.';
+
+  @override
+  String get harmonyPushHostRefused => 'The host refused the push request. Reconnect as the host owner and try again.';
 
   @override
   String get harmonyPushRemove => 'Remove this host’s push registration';

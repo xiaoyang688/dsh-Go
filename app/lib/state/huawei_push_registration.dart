@@ -193,13 +193,12 @@ class HuaweiPushRegistration extends AsyncNotifier<bool> {
     final binding = await store.select(identity, host, enable);
     if (binding == null) return false;
     if (!owner.mounted) throw const HuaweiPushFailure('PUSH_HOST_CHANGED');
-    if (connection == null ||
-        connection.isLocal ||
-        connection.hostId != host.id ||
-        connection.kind != host.kind ||
-        connection.client.carrier is! DshHttpCarrier) {
-      throw const HuaweiPushFailure('PUSH_UNAVAILABLE');
+    if (connection == null || connection.isLocal || connection.hostId != host.id || connection.kind != host.kind) {
+      throw const HuaweiPushFailure('PUSH_HOST_UNAVAILABLE');
     }
+    final carrier = connection.client.carrier;
+    if (carrier is! DshHttpCarrier) throw const HuaweiPushFailure('PUSH_TRANSPORT_UNSUPPORTED');
+    if (carrier.connection.cookie == null) throw const HuaweiPushFailure('PUSH_AUTH_REQUIRED');
     try {
       if (!enable) {
         await connection.client.updateHuaweiPush(binding: binding);
@@ -208,8 +207,17 @@ class HuaweiPushRegistration extends AsyncNotifier<bool> {
       }
       if (!prefs.enabled || !prefs.loaded) throw const HuaweiPushFailure('PUSH_DISABLED');
       final system = await owner.read(notifyChannelProvider).status();
-      if (!system.native || !system.enabled) throw const HuaweiPushFailure('PUSH_PERMISSION');
-      final token = await huaweiPushChannel.invokeMethod<String>('getToken');
+      if (!system.native) throw const HuaweiPushFailure('PUSH_PERMISSION_UNKNOWN');
+      if (!system.enabled) throw const HuaweiPushFailure('PUSH_PERMISSION');
+      final String? token;
+      try {
+        token = await huaweiPushChannel.invokeMethod<String>('getToken');
+      } on PlatformException catch (error) {
+        if (error.code == 'PUSH_KIT_UNAVAILABLE') throw const HuaweiPushFailure('PUSH_KIT_UNAVAILABLE');
+        throw const HuaweiPushFailure('PUSH_TOKEN_UNAVAILABLE');
+      } on MissingPluginException {
+        throw const HuaweiPushFailure('PUSH_TOKEN_UNAVAILABLE');
+      }
       if (token == null || token.isEmpty) throw const HuaweiPushFailure('PUSH_TOKEN_UNAVAILABLE');
       if (!owner.mounted) throw const HuaweiPushFailure('PUSH_HOST_CHANGED');
       await connection.client.updateHuaweiPush(
@@ -224,9 +232,12 @@ class HuaweiPushRegistration extends AsyncNotifier<bool> {
       );
       return true;
     } on DshRemoteException catch (e) {
-      throw HuaweiPushFailure(e.code);
-    } on PlatformException {
-      throw const HuaweiPushFailure('PUSH_TOKEN_UNAVAILABLE');
+      throw HuaweiPushFailure(switch (e.code) {
+        'PUSH_UNAVAILABLE' || 'PUSH_REFUSED' => e.code,
+        _ => 'PUSH_REGISTRATION_FAILED',
+      });
+    } on DshTransportException {
+      throw const HuaweiPushFailure('PUSH_HOST_UNAVAILABLE');
     } on HuaweiPushFailure {
       rethrow;
     } catch (_) {

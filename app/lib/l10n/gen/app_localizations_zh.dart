@@ -10800,7 +10800,37 @@ class L10nZh extends L10n {
   String get harmonyPushConsent => '开启后会将本设备的华为推送标识交给当前主机。主机配置推送后，应用退出也能收到任务提醒和 DS Bot 新消息。';
 
   @override
-  String get harmonyPushFailed => '请检查主机连接、主机推送配置和系统通知权限后重试';
+  String get harmonyPushFailed => '未能更新离线推送设置，请重试。';
+
+  @override
+  String get harmonyPushReconnect => '当前主机未连接或已切换。请重新连接目标主机后重试。';
+
+  @override
+  String get harmonyPushTransport => '此连接方式不支持离线推送。请通过 SSH 或主机专用 HTTPS 连接后重试。';
+
+  @override
+  String get harmonyPushAuth => '主机连接尚未完成认证，请重新登录主机后重试。';
+
+  @override
+  String get harmonyPushDisabled => '请先开启应用内的通知总开关。';
+
+  @override
+  String get harmonyPushPermissionUnknown => '无法读取系统通知状态，请检查系统通知设置后重试。';
+
+  @override
+  String get harmonyPushPermission => '系统通知未开启。请在系统设置中允许 DSH Go 发送通知后重试。';
+
+  @override
+  String get harmonyPushKit => '设备无法加载华为 Push Kit。请检查系统与应用版本是否兼容。';
+
+  @override
+  String get harmonyPushToken => '设备未能获取华为推送标识。请检查网络及应用的 Push Kit 配置后重试。';
+
+  @override
+  String get harmonyPushHostUnavailable => '主机的推送服务不可用。请检查主机是否已启用并配置华为推送插件。';
+
+  @override
+  String get harmonyPushHostRefused => '主机拒绝了推送请求。请以主机所有者身份重新连接后重试。';
 
   @override
   String get harmonyPushRemove => '撤销此主机的推送登记';

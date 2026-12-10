@@ -83,9 +83,7 @@ class _TeamPageState extends ConsumerState<TeamPage> {
     if (sessionId == null) {
       return AppPage.list(
         title: l10n.botsAgentTeam,
-        children: [
-          EmptyView(icon: AppIcons.team, title: l10n.botsOpenChatFirst, padding: EdgeInsets.fromLTRB(32, 40, 32, 24)),
-        ],
+        children: [_TeamOff(enabling: _enabling, onEnable: _enable)],
       );
     }
     final leadId = ref.watch(subagentParentProvider(sessionId))?.address.parentSessionId ?? sessionId;
@@ -120,11 +118,11 @@ class _TeamPageState extends ConsumerState<TeamPage> {
 /// The bundle is off (or this host doesn't offer it, or it is on but the
 /// Lead has no Team projection yet).
 class _TeamOff extends ConsumerWidget {
-  const _TeamOff({required this.enabling, required this.onEnable, required this.onRetry});
+  const _TeamOff({required this.enabling, required this.onEnable, this.onRetry});
 
   final bool enabling;
   final ValueChanged<PluginBundle> onEnable;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -136,9 +134,9 @@ class _TeamOff extends ConsumerWidget {
     if (row != null && row.enabled) {
       return EmptyView(
         icon: AppIcons.team,
-        title: l10n.botsTeamReadFailed,
+        title: onRetry == null ? l10n.botsOpenChatFirst : l10n.botsTeamReadFailed,
         padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
-        actionLabel: l10n.commonRetry,
+        actionLabel: onRetry == null ? null : l10n.commonRetry,
         onAction: onRetry,
       );
     }

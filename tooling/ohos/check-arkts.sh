@@ -479,6 +479,18 @@ if not result["verified"]:
     print("check-arkts: source or HAP identity mismatch; see " + str(work / "build-identity.json"), file=sys.stderr)
 sys.exit(0 if result["verified"] else 1)
 PY_IDENTITY
+# An unresolved @hms.* import passes type checking but fails during device startup or first use.
+if [ "$HMS_STUBS" = 1 ] && [ -f "$ABC_TEXT" ]; then
+  python3 -I - "$ABC_TEXT" <<'PY_HMS' || IDENTITY_RC=$?
+import re, sys
+from pathlib import Path
+requests = set(re.findall(rb'module_request: (@hms[^;\n]+);', Path(sys.argv[1]).read_bytes()))
+for name in (b'core.push.pushService', b'core.liveview.liveViewManager'):
+    if b'@hms:' + name not in requests or b'@hms.' + name in requests:
+        sys.exit('check-arkts: unresolved HMS import in packaged bytecode: ' + name.decode())
+print('check-arkts: bytecode: Push Kit and Live View Kit use native @hms: imports')
+PY_HMS
+fi
 # The three settled exits of PasteboardUtils, in the bytecode that was packaged: resolve('').
 if [ "$MODE" = release ] && [ -f "$ABC_TEXT" ]; then
   python3 -I - "$ABC_TEXT" <<'PY_PASTEBOARD' || IDENTITY_RC=$?

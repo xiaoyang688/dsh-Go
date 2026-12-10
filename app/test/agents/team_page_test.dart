@@ -23,7 +23,7 @@ import '../providers/support.dart' show goldenTall, settle;
 import '../shell/golden_harness.dart' show goldenApp, loadGoldenFonts;
 import 'support.dart';
 
-List<Override> _overrides({TeamSnapshot? team, FakeInstalled? installed, String session = parentId}) => [
+List<Override> _overrides({TeamSnapshot? team, FakeInstalled? installed, String? session = parentId}) => [
   activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(fakeConnection)),
   currentSessionProvider.overrideWith(() => FixedSession(session)),
   modelCatalogProvider.overrideWith((ref) async => testCatalog),
@@ -40,6 +40,7 @@ Future<ProviderContainer> _pump(
   WidgetTester tester, {
   TeamSnapshot? team,
   FakeInstalled? installed,
+  String? session = parentId,
   Widget? home,
 }) async {
   await tester.runAsync(loadGoldenFonts);
@@ -50,7 +51,7 @@ Future<ProviderContainer> _pump(
     goldenApp(
       home: home ?? const TeamPage(),
       brightness: Brightness.light,
-      overrides: _overrides(team: team, installed: installed),
+      overrides: _overrides(team: team, installed: installed, session: session),
     ),
   );
   await settle(tester);
@@ -147,6 +148,14 @@ void main() {
     final installed = FakeInstalled([teamBundleOff]);
     await _pump(tester, installed: installed);
     expect(find.text('智能体团队未开启'), findsOneWidget);
+    await tester.tap(find.text('开启团队'));
+    await settle(tester);
+    expect(installed.switched, [(agentTeamBundle, true)]);
+  });
+
+  testWidgets('bundle off: switch it on without an open conversation', (tester) async {
+    final installed = FakeInstalled([teamBundleOff]);
+    await _pump(tester, installed: installed, session: null);
     await tester.tap(find.text('开启团队'));
     await settle(tester);
     expect(installed.switched, [(agentTeamBundle, true)]);

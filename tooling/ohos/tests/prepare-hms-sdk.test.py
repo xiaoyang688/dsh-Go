@@ -27,6 +27,7 @@ def setup(name, linked=False):
             'name': 'Ets', 'path': part, 'apiVersion': 26, 'version': '26.0.0.38'}))
     for rel in ['kits', 'build-tools/ets-loader/kit_configs']:
         (sdk / 'ets' / rel).mkdir(parents=True)
+    (sdk / 'ets/build-tools/ets-loader/main.js').write_text('collectExternalModules(externalApiPaths);\n')
     if linked:
         (sdk / 'api-shared').mkdir()
         (sdk / 'ets/api').symlink_to(sdk / 'api-shared', target_is_directory=True)
@@ -53,6 +54,12 @@ assert first.returncode == 0
 cached = Path(first.stdout.decode().strip())
 repeat = run('plain-repeat', sdk, work)
 record('ordinary prepare/reuse', repeat.returncode == 0 and repeat.stdout == first.stdout)
+private_ets = cached / '26.0.0/ets'
+record('private loader registers the HMS extension',
+       'path.resolve(__dirname' in (private_ets / 'build-tools/ets-loader/main.js').read_text()
+       and json.loads((private_ets / 'sdkConfig.json').read_text())['prefix'] == '@hms'
+       and (sdk / 'ets/build-tools/ets-loader/main.js').read_text() == 'collectExternalModules(externalApiPaths);\n'
+       and not (sdk / 'ets/sdkConfig.json').exists())
 stub = cached / '26.0.0/ets/api/@hms.collaboration.systemShare.d.ts'
 good = stub.read_bytes()
 stub.write_bytes(good + b'\n// changed fixture\n')

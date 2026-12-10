@@ -46,6 +46,18 @@ for directory, destination in (('api', 'api'), ('kits', 'kits'),
         fingerprint.update(str(entry.relative_to(stubs)).encode())
         fingerprint.update(bytes.fromhex(digest))
         inputs.append((entry, relative, digest))
+# Hvigor overwrites externalApiPaths for OpenHarmony targets. Register the HMS
+# extension in the private loader, where the copied declarations already live.
+loader_rel = 'build-tools/ets-loader/main.js'
+loader = (sdk / 'ets' / loader_rel).read_bytes()
+anchor = b'collectExternalModules(externalApiPaths);'
+if loader.count(anchor) != 1:
+    raise RuntimeError('Unsupported ETS loader: external SDK registration point changed')
+loader = loader.replace(anchor, b"collectExternalModules([...externalApiPaths, path.resolve(__dirname, '../..')]);")
+config = (stubs / 'sdkConfig.json').read_bytes()
+if (sdk / 'ets/sdkConfig.json').exists():
+    raise RuntimeError('Refusing to replace an existing ETS SDK configuration')
+fingerprint.update(config)
 key = fingerprint.hexdigest()
 target = work / ('sdk-hms-' + key[:20])
 marker = target / 'prepared.json'
@@ -58,6 +70,8 @@ if not target.exists():
     shutil.copytree(sdk / 'ets', version / 'ets', symlinks=False)
     for part in ('js', 'native', 'toolchains'):
         (version / part).symlink_to(sdk / part, target_is_directory=True)
+    (version / 'ets' / loader_rel).write_bytes(loader)
+    (version / 'ets/sdkConfig.json').write_bytes(config)
     for entry, relative, digest in inputs:
         shutil.copyfile(entry, version / 'ets' / relative)
     previewer = version / 'previewer'
@@ -72,6 +86,8 @@ if json.loads(marker.read_text())['key'] != key:
 private_ets = target / '26.0.0/ets'
 # All copied public declarations/tools are part of this identity, not just stubs.
 expected = dict(public_files)
+expected[loader_rel] = hashlib.sha256(loader).hexdigest()
+expected['sdkConfig.json'] = hashlib.sha256(config).hexdigest()
 expected.update({relative.as_posix(): digest for entry, relative, digest in inputs})
 actual = {}
 for source in files(private_ets):

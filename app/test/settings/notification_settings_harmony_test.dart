@@ -5,9 +5,11 @@
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/notify/notify_channel.dart';
+import 'package:dsh_app/pets/pet_state.dart' show PetStateName;
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/state/live_activity_state.dart' show LiveActivity, LiveKind, livePushProvider;
 import 'package:dsh_app/state/notify_state.dart' show notifyChannelProvider;
 import 'package:dsh_app/ui/settings/notification_settings.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
@@ -17,6 +19,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../notify/support.dart' show FakeNotifyChannel;
 import '../shell/golden_harness.dart';
+
+const _running = LivePush(
+  enabled: true,
+  activity: LiveActivity(
+    kind: LiveKind.running,
+    title: 'Task',
+    text: 'Running',
+    chip: 'Run',
+    publicText: 'Running',
+    mood: PetStateName.working,
+  ),
+);
+
+mixin _RecordLive on FakeNotifyChannel {
+  final pushes = <LivePush>[];
+
+  @override
+  Future<void> live(LivePush push) async => pushes.add(push);
+}
 
 class _Unsupported extends FakeNotifyChannel {
   _Unsupported({super.system});
@@ -39,7 +60,7 @@ class _Ordinary extends FakeNotifyChannel {
 }
 
 /// The notification slot is off in the system; the panel turns it back on.
-class _SlotOff extends FakeNotifyChannel {
+class _SlotOff extends FakeNotifyChannel with _RecordLive {
   _SlotOff() : super(system: const NotifySystemStatus(done: false, attention: false));
 
   bool allowed = false;
@@ -68,7 +89,7 @@ class _AndroidBlocked extends FakeNotifyChannel {
 }
 
 /// Notifications off; the system's panel either turns them on or won't open.
-class _Blocked extends _Unsupported {
+class _Blocked extends _Unsupported with _RecordLive {
   _Blocked({required this.opens}) : super(system: const NotifySystemStatus(enabled: false));
 
   final bool opens;
@@ -98,6 +119,7 @@ void main() {
         overrides: [
           operatingSystemProvider.overrideWithValue(os),
           notifyChannelProvider.overrideWithValue(channel ?? _Unsupported()),
+          livePushProvider.overrideWithValue(_running),
         ],
       ),
     );
@@ -152,13 +174,15 @@ void main() {
     testWidgets('on HarmonyOS: it warns by the switch, in its own words, and reads again after the panel', (
       tester,
     ) async {
-      await pump(tester, 'ohos', channel: _SlotOff());
+      final channel = _SlotOff();
+      await pump(tester, 'ohos', channel: channel);
       expect(find.text(zh.harmonyLiveBlockedTitle), findsOneWidget);
       expect(find.text(zh.harmonyLiveBlockedText), findsOneWidget);
       expect(find.text(zh.liveBlockedText), findsNothing, reason: '流体云 is someone else\'s word');
       await tester.tap(find.widgetWithText(TextButton, zh.pluginsTurnOn).last);
       await tester.pumpAndSettle();
       expect(find.text(zh.harmonyLiveBlockedTitle), findsNothing);
+      expect(channel.pushes, [_running]);
     });
 
     testWidgets('on HarmonyOS: one title, since one slot carries both kinds of alert', (tester) async {
@@ -270,10 +294,12 @@ void main() {
   });
 
   testWidgets('on HarmonyOS: the status is read again when the panel closes', (tester) async {
-    await pump(tester, 'ohos', channel: _Blocked(opens: true));
+    final channel = _Blocked(opens: true);
+    await pump(tester, 'ohos', channel: channel);
     await tester.tap(find.text(zh.pluginsTurnOn));
     await tester.pumpAndSettle();
     expect(find.text(zh.pluginsSystemNotificationsOff), findsNothing);
+    expect(channel.pushes, [_running]);
   });
 
   testWidgets('on Android: the status waits for the app to come back from settings', (tester) async {
@@ -284,10 +310,12 @@ void main() {
   });
 
   testWidgets('on HarmonyOS: a panel that won\'t open gives that system\'s way there', (tester) async {
-    await pump(tester, 'ohos', channel: _Blocked(opens: false));
+    final channel = _Blocked(opens: false);
+    await pump(tester, 'ohos', channel: channel);
     await tester.tap(find.text(zh.pluginsTurnOn));
     await tester.pumpAndSettle();
     expect(find.text(zh.harmonyNotificationSettingsFailed), findsOneWidget);
+    expect(channel.pushes, isEmpty);
     expect(find.text(zh.pluginsNotificationSettingsFailed), findsNothing);
   });
 

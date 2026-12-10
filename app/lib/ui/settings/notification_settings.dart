@@ -111,15 +111,16 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
   Future<void> _openSystem({String? channel}) async {
     final opened = await ref.read(notifyChannelProvider).openSettings(channel: channel);
     if (!mounted) return;
-    _readAgainOnHarmony();
+    _readAgainOnHarmony(opened);
     if (!opened) _settingsFailed();
   }
 
   /// On HarmonyOS a half-sheet over the app, closed by now: there may be no resume to read again on.
-  void _readAgainOnHarmony() {
+  void _readAgainOnHarmony(bool opened) {
     if (!_ohos) return;
     ref.invalidate(notifySystemStatusProvider);
     ref.invalidate(liveSystemStatusProvider);
+    if (opened) unawaited(ref.read(notifyChannelProvider).live(ref.read(livePushProvider)));
   }
 
   Widget? _systemNote(NotifySystemStatus system) {
@@ -190,7 +191,7 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
   Future<void> _openLive() async {
     final opened = await ref.read(notifyChannelProvider).openLiveSettings();
     if (!mounted) return;
-    _readAgainOnHarmony();
+    _readAgainOnHarmony(opened);
     if (!opened) _settingsFailed();
   }
 
@@ -342,7 +343,21 @@ class _HuaweiPushSettings extends ConsumerWidget {
       children: [
         SettingsSwitchTile(
           title: l10n.harmonyPushTitle,
-          subtitle: registration.hasError ? l10n.harmonyPushFailed : null,
+          subtitle: !registration.hasError
+              ? null
+              : switch (registration.error) {
+                  HuaweiPushFailure(code: 'PUSH_HOST_UNAVAILABLE' || 'PUSH_HOST_CHANGED') => l10n.harmonyPushReconnect,
+                  HuaweiPushFailure(code: 'PUSH_TRANSPORT_UNSUPPORTED') => l10n.harmonyPushTransport,
+                  HuaweiPushFailure(code: 'PUSH_AUTH_REQUIRED') => l10n.harmonyPushAuth,
+                  HuaweiPushFailure(code: 'PUSH_DISABLED') => l10n.harmonyPushDisabled,
+                  HuaweiPushFailure(code: 'PUSH_PERMISSION_UNKNOWN') => l10n.harmonyPushPermissionUnknown,
+                  HuaweiPushFailure(code: 'PUSH_PERMISSION') => l10n.harmonyPushPermission,
+                  HuaweiPushFailure(code: 'PUSH_KIT_UNAVAILABLE') => l10n.harmonyPushKit,
+                  HuaweiPushFailure(code: 'PUSH_TOKEN_UNAVAILABLE') => l10n.harmonyPushToken,
+                  HuaweiPushFailure(code: 'PUSH_UNAVAILABLE') => l10n.harmonyPushHostUnavailable,
+                  HuaweiPushFailure(code: 'PUSH_REFUSED') => l10n.harmonyPushHostRefused,
+                  _ => l10n.harmonyPushFailed,
+                },
           value: registration.value ?? false,
           onChanged: !registration.isLoading && (masterEnabled || registration.value == true) ? change : null,
         ),

@@ -20043,8 +20043,68 @@ abstract class L10n {
   /// No description provided for @harmonyPushFailed.
   ///
   /// In zh, this message translates to:
-  /// **'请检查主机连接、主机推送配置和系统通知权限后重试'**
+  /// **'未能更新离线推送设置，请重试。'**
   String get harmonyPushFailed;
+
+  /// No description provided for @harmonyPushReconnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机未连接或已切换。请重新连接目标主机后重试。'**
+  String get harmonyPushReconnect;
+
+  /// No description provided for @harmonyPushTransport.
+  ///
+  /// In zh, this message translates to:
+  /// **'此连接方式不支持离线推送。请通过 SSH 或主机专用 HTTPS 连接后重试。'**
+  String get harmonyPushTransport;
+
+  /// No description provided for @harmonyPushAuth.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机连接尚未完成认证，请重新登录主机后重试。'**
+  String get harmonyPushAuth;
+
+  /// No description provided for @harmonyPushDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先开启应用内的通知总开关。'**
+  String get harmonyPushDisabled;
+
+  /// No description provided for @harmonyPushPermissionUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取系统通知状态，请检查系统通知设置后重试。'**
+  String get harmonyPushPermissionUnknown;
+
+  /// No description provided for @harmonyPushPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统通知未开启。请在系统设置中允许 DSH Go 发送通知后重试。'**
+  String get harmonyPushPermission;
+
+  /// No description provided for @harmonyPushKit.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备无法加载华为 Push Kit。请检查系统与应用版本是否兼容。'**
+  String get harmonyPushKit;
+
+  /// No description provided for @harmonyPushToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备未能获取华为推送标识。请检查网络及应用的 Push Kit 配置后重试。'**
+  String get harmonyPushToken;
+
+  /// No description provided for @harmonyPushHostUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机的推送服务不可用。请检查主机是否已启用并配置华为推送插件。'**
+  String get harmonyPushHostUnavailable;
+
+  /// No description provided for @harmonyPushHostRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机拒绝了推送请求。请以主机所有者身份重新连接后重试。'**
+  String get harmonyPushHostRefused;
 
   /// No description provided for @harmonyPushRemove.
   ///

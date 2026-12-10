@@ -1,4 +1,3 @@
-import { pushService } from '@kit.PushKit';
 import Want from '@ohos.app.ability.Want';
 import { AbilityAware, AbilityPluginBinding, Any, FlutterPlugin, FlutterPluginBinding, MethodCall, MethodChannel, MethodResult } from '@ohos/flutter_ohos';
 
@@ -9,7 +8,8 @@ export default class HuaweiPushPlugin implements FlutterPlugin, AbilityAware {
   private static pending?: Map<string, string>;
   private static listening?: MethodChannel;
   private channel?: MethodChannel;
-  private watching: boolean = false;
+  private abilityBinding?: AbilityPluginBinding;
+  private watchingService?: ESObject;
   private updated = (_token: string): void => { this.channel?.invokeMethod('tokenChanged', null); };
 
   static receive(want: Want): void {
@@ -37,26 +37,43 @@ export default class HuaweiPushPlugin implements FlutterPlugin, AbilityAware {
         if (HuaweiPushPlugin.listening === this.channel) HuaweiPushPlugin.listening = undefined;
         result.success(null);
       } else if (call.method === 'getToken' || call.method === 'deleteToken') {
-        this.token(call.method).then((value: Any) => result.success(value)).catch((_error: Error) => {
-          result.error('PUSH_TOKEN_UNAVAILABLE', 'Huawei Push Kit operation failed.', null);
+        this.token(call.method).then((value: Any) => result.success(value)).catch((error: Error) => {
+          const code = error.message === 'PUSH_KIT_UNAVAILABLE' ? 'PUSH_KIT_UNAVAILABLE' : 'PUSH_TOKEN_UNAVAILABLE';
+          result.error(code, 'Huawei Push Kit operation failed.', null);
         });
       } else result.notImplemented();
     } });
   }
   private async token(method: string): Promise<Any> {
-    if (method === 'getToken') return await pushService.getToken();
-    await pushService.deleteToken();
+    let service: ESObject;
+    try {
+      const kit: ESObject = await import('./HmsPushKit');
+      service = kit.pushService;
+    } catch (_) {
+      throw new Error('PUSH_KIT_UNAVAILABLE');
+    }
+    if (service === undefined) throw new Error('PUSH_KIT_UNAVAILABLE');
+    if (method === 'getToken') {
+      const binding = this.abilityBinding;
+      if (binding && this.watchingService === undefined) {
+        try {
+          service.on('tokenUpdate', binding.getAbility(), this.updated);
+          this.watchingService = service;
+        } catch (_) { /* Older SDKs only refresh the token on launch/resume. */ }
+      }
+      return await service.getToken();
+    }
+    await service.deleteToken();
     return null;
   }
   onAttachedToAbility(binding: AbilityPluginBinding): void {
-    try { pushService.on('tokenUpdate', binding.getAbility(), this.updated); this.watching = true; }
-    catch (_) { /* Older SDKs only refresh the token on launch/resume. */ }
+    this.abilityBinding = binding;
   }
   onDetachedFromAbility(): void {
-    if (this.watching) {
-      this.watching = false;
-      pushService.off('tokenUpdate', this.updated);
-    }
+    this.abilityBinding = undefined;
+    const service: ESObject = this.watchingService;
+    this.watchingService = undefined;
+    if (service !== undefined) service.off('tokenUpdate', this.updated);
   }
   onDetachedFromEngine(_binding: FlutterPluginBinding): void {
     this.onDetachedFromAbility();

@@ -6,7 +6,9 @@
 
 1307 增加 AppGallery Kit 的 `productViewManager` 三个实际使用成员：自定义图标校验、用户确认加桌、API 24 已加桌查询。公共 Kit 名、参数和内部声明文件名分别依据华为官方 API 页与 API 差异页；具体链接、限制及图标文件保留策略见 `docs/design/harmonyos/picture-shortcut.md`。这一最小声明同样标 `UNCOMPILED_HMS`，不证明正式 HMS 编译或用户手机上的服务行为。
 
-`python3 tooling/ohos/tests/prepare-hms-sdk.test.py` 在临时微型 SDK 上验证九种实际文件系统情形；旧 helper 只通过三项，修后九项通过。原独立反例与旧 BLOCKED 报告保留在交付证据中；这些测试不代表正式 HMS SDK 编译。
+`tooling/ohos/tests/prepare-hms-sdk.test.py` 在临时微型 SDK 上检查复制、缓存完整性和 HMS 编译扩展注册。原独立反例与旧 BLOCKED 报告保留在交付证据中。
+
+HMS SDK 的 Kit 声明文件用点分名称，打包后的系统模块请求用冒号。已对照 HarmonyOS Command Line Tools 6.0.1.251 的 `sdk/default/hms/ets/sdkConfig.json` 和 Push/Live View 两个 Kit 配置核对。公开 SDK 的 Hvigor 针对 OpenHarmony 目标会重置 `externalApiPaths`，所以准备脚本在私有 ETS loader 中按 HMS SDK 的 `@hms` 前缀注册扩展。`check-arkts.sh --hms-stubs` 同时核对 HAP 字节码中的 `@hms:core.push.pushService` 和 `@hms:core.liveview.liveViewManager`。
 
 `api/` 是非官方接口边界，`kits/` 和 `kit_configs/` 仅使公开 Kit 解析器能定位它们。完整来源和仍未知的七项设备行为，以工作区的 `hms-contracts.md` 为准。
 

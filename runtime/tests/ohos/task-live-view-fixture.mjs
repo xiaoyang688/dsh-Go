@@ -9,7 +9,7 @@ export function taskLiveViewModule(ts, manager) {
   } });
   const exports = {};
   vm.runInNewContext(outputText, { exports, canIUse: () => !!manager, require(name) {
-    if (name === '@kit.LiveViewKit') return { liveViewManager: manager };
+    if (name === './HmsLiveViewKit') return { liveViewManager: manager };
     throw new Error('Unexpected Live View runtime import ' + name);
   } });
   return exports;
